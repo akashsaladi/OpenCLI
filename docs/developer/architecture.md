@@ -184,7 +184,7 @@ Older bridges reject the distinct operation before creation. A new window's
 first blank tab qualifies. A recovered idle marker can place a fresh tab,
 but can only be retired after checking both tabs again.
 
-Browser Bridge creates new owned background windows minimized on macOS. Chromium ignores minimization when `focused: false` is present, so that creation path omits focus and bounds. Reused containers and user-bound windows keep their state on background requests.
+Browser Bridge creates new owned background windows minimized on macOS. Chromium ignores minimization when `focused: false` is present, so that creation path omits focus and bounds. Chrome on Windows ignores the initial state either way, so there the window is created unfocused and minimized right after. Reused containers and user-bound windows keep their state on background requests.
 
 Each adapter invocation has its own asynchronous scope for lease identity and
 transport timeout. Expiry prevents later dispatch and transport retries on that

@@ -1012,8 +1012,10 @@ async function ensureOwnedContainerWindow(
   // macOS can promote a new window into the user's fullscreen space.
   // Chromium's focused:false path ignores an initial minimized state. Omit
   // both focused and bounds when minimizing. Other platforms keep their size.
-  const minimize = mode === 'background'
-    && (await chrome.runtime.getPlatformInfo?.().catch(() => undefined))?.os === 'mac';
+  const os = mode === 'background'
+    ? (await chrome.runtime.getPlatformInfo?.().catch(() => undefined))?.os
+    : undefined;
+  const minimize = os === 'mac';
   const win = await chromeMutation('windows.create', () => chrome.windows.create({
     url: BLANK_PAGE,
     type: 'normal',
@@ -1026,6 +1028,13 @@ async function ensureOwnedContainerWindow(
   // second owned window in `chrome.windows.create`.
   await persistRuntimeState();
   console.log(`[opencli] Created owned ${role} window ${container.windowId}`);
+  // Chrome on Windows ignores an initial minimized state with or without
+  // focused, so the unfocused window is minimized once it exists.
+  if (os === 'win') {
+    await chromeMutation('windows.update', () => chrome.windows.update(win.id!, { state: 'minimized' }), cmd).catch((err) => {
+      console.warn(`[opencli] Could not minimize window ${win.id}: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  }
 
   // Prefer the tab returned by windows.create, independent of tab ordering.
   const initial = win.tabs?.[0] ?? (await chrome.tabs.query({ windowId: win.id! }))[0];

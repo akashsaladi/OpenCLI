@@ -3381,7 +3381,8 @@ async function ensureOwnedContainerWindow(role, mode, cmd) {
     await focusOwnedWindowIfRequested(windowId, mode);
     return { windowId };
   }
-  const minimize = mode === "background" && (await chrome.runtime.getPlatformInfo?.().catch(() => void 0))?.os === "mac";
+  const os = mode === "background" ? (await chrome.runtime.getPlatformInfo?.().catch(() => void 0))?.os : void 0;
+  const minimize = os === "mac";
   const win = await chromeMutation("windows.create", () => chrome.windows.create({
     url: BLANK_PAGE,
     type: "normal",
@@ -3390,6 +3391,11 @@ async function ensureOwnedContainerWindow(role, mode, cmd) {
   container.windowId = win.id;
   await persistRuntimeState();
   console.log(`[opencli] Created owned ${role} window ${container.windowId}`);
+  if (os === "win") {
+    await chromeMutation("windows.update", () => chrome.windows.update(win.id, { state: "minimized" }), cmd).catch((err) => {
+      console.warn(`[opencli] Could not minimize window ${win.id}: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  }
   const initial = win.tabs?.[0] ?? (await chrome.tabs.query({ windowId: win.id }))[0];
   const initialTabId = initial?.id;
   if (initialTabId && initial.status !== "complete") {

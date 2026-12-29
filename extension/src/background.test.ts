@@ -2421,9 +2421,11 @@ describe('background tab isolation', () => {
 
   });
 
-  it.each(['mac', 'win'])('keeps foreground and background creation separate on %s', async os => {
+  it.each(['mac', 'win', 'linux'])('keeps foreground and background creation separate on %s', async os => {
     const { chrome, tabs, groups } = createChromeMock();
     Object.assign(chrome.runtime, { getPlatformInfo: async () => ({ os }) });
+    const update = vi.fn(async (id: number, _info: { state?: string; focused?: boolean }) => ({ id }));
+    Object.assign(chrome.windows, { update });
     let nextWindowId = 20;
     let nextTabId = 200;
     chrome.windows.create = vi.fn(async ({ url, focused, width, height, type, state }: any) => {
@@ -2461,6 +2463,9 @@ describe('background tab isolation', () => {
     expect(chrome.windows.create).toHaveBeenNthCalledWith(2, {
       url: 'about:blank', type: 'normal', ...background,
     });
+    expect(update.mock.calls.filter(([, info]) => info.state)).toEqual(
+      os === 'win' ? [[21, { state: 'minimized' }]] : [],
+    );
     expect(groups).toEqual([
       expect.objectContaining({ windowId: 20, title: 'OpenCLI Browser' }),
     ]);
